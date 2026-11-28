@@ -9,22 +9,35 @@ A 2B vision model taught one hard job: reading Nastaliq, the joined, sloping scr
 | **Best model (v4-NC)** | [OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-v4nc-GGUF](https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-v4nc-GGUF) (non-commercial, CC BY-NC-SA 4.0; GGUF Q8_0 1.8 GB / Q4_K_M 1.1 GB + LoRA adapter) |
 | **Open model (v3)** | [OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF](https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF) (Apache 2.0 base, openly licensed data; same sizes) |
 | **Demo video** | [LinkedIn post](https://www.linkedin.com/posts/ammersaeed21_qwenlocalhackathon-urdu-ocr-ugcPost-7532379115094634496-6hqZ/) |
-| **Code** | [the repository root](../): data, training, evaluation, GGUF export, web app |
+| **Code** | [`code/`](../): data, training, evaluation, GGUF export, web app |
 | **Runs on** | llama.cpp, CPU only, even on 4 cores: about 3 s per handwritten line. RAM 4-6 GB for lines and photos, up to about 12 GB for full newspaper pages |
 | **Team** | Ammer Saeed ([@OmgItsAmmer](https://github.com/OmgItsAmmer)), Mehreen ([@meh5REeen](https://github.com/meh5REeen)) |
 
+## Judging criteria at a glance
+
+| Criterion | Evidence in this entry |
+|---|---|
+| **Usefulness** | Reads printed and handwritten Urdu Nastaliq from photos and scans, for blind and low-vision readers (read aloud), archives and libraries (searchable books), offices (legal records) and shops (handwritten stock chits). No per-page cost, documents stay on the device. |
+| **Proof it works** | Held-out tests only: handwriting split by writer, printed text split by sentence, a 1908 book and real photos never trained on. Compared on the same images with base Qwen3-VL-2B, Qaari 0.1, Tesseract 5, and UTRNet's published results. Before/after tables, charts and real outputs below. |
+| **Runs locally and efficiently** | 1.8 GB GGUF (1.1 GB Q4_K_M) on llama.cpp, CPU only, no GPU or internet. Measured on a desktop (8 threads), a laptop (i7-13700HX) and a 4-core-only run: about 3 s per handwritten line. |
+| **Demo and write-up** | [Demo video](https://www.linkedin.com/posts/ammersaeed21_qwenlocalhackathon-urdu-ocr-ugcPost-7532379115094634496-6hqZ/), public models with model cards, full code in [`code/`](../), a 4-command quickstart, and a section on where it still fails. |
+
 ## The result in one picture
+
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/cer-overall-dark.png">
   <img alt="Character error rate on 362 held-out items. Ours v3 7.9%, ours v1 11.0%, Tesseract 18.7%, Qaari 0.1 plus our data 21.7%, Qaari 0.1 36.0%, base Qwen3-VL-2B 82.8%." src="charts/cer-overall-light.png">
 </picture>
 
+The chart is **v3** on the 362 items every system ran on. The bullets below are our best model, **v4-NC** (details in the next section).
+
+
 - **Handwriting from writers it never saw:** errors drop from 41% to 8%; wrong words from 77% to 26%.
 - **Printed lines:** 46% to 3%. **News pages:** 86% to 3%. **A book from 1908:** three times fewer errors.
 - **Real book lines (UTRSet-Real, 2,096 lines): 92% accuracy**, within a point of the specialised UTRNet-Large, after an 80-minute final training round.
 - **Beats the existing open Urdu OCR model** (Qaari 0.1) and Tesseract on the same images.
-- Runs on a normal computer, **no GPU, no internet**: about 3 s a line, under a minute a page, from a 1.8 GB GGUF.
+- Runs on a normal computer, **no GPU, no internet**: about 3 s a line and under a minute for a 13-line page on 8 CPU threads, from a 1.8 GB GGUF.
 - **Costs nothing per page.** Cloud vision APIs bill every image and need your documents uploaded; Harf runs on hardware you already own, so a court archive or a shop can process thousands of pages privately and for free.
 
 ## Our best model, v4-NC: the numbers in the demo video
@@ -75,7 +88,7 @@ A printed Ghalib couplet photo (16 words), never trained on: کیا تنگ ہم 
 
 ### Speed
 
-About **3 s per line and under a minute per page on a CPU** with no GPU (measured, table below). On a phone we
+About **3 s per line and under a minute for a 13-line page on an 8-thread CPU** with no GPU; dense newspaper pages take about 2 minutes on 4 cores (measured, tables below). On a phone we
 *estimate* 4 to 9 s per line; we have not benchmarked a phone yet.
 
 **Licence:** UTRSet-Real is CC BY-NC-SA 4.0, so v4-NC is a separate research, non-commercial model (credit the UTRNet
@@ -101,13 +114,14 @@ and words slope down to the left. That breaks most OCR tools:
 A small model taught this one task can beat all three and is cheap enough to run locally, which
 keeps private documents on the device.
 
-## How it was built: three rounds
+## How it was built: four rounds
 
 | Round | Added | Examples | Time on 1x RTX 3090 | Peak VRAM (reserved) |
 |---|---|---:|---|---|
 | **v1** | synthetic Nastaliq lines (one font), news pages, tablet handwriting | 82,670 | 5.4 h | 18.0 GB |
 | **v2** | the same data re-rendered as **photos**: handwriting on ruled notebook paper, lines stacked into multi-line pages; continues from v1 | 22,366 | 2.6 h | 17.8 GB |
 | **v3** | a **second typeface** (Noto Nastaliq Urdu, OFL) as lines and pages; continues from v2 | 25,569 | 1.9 h | 11.4 GB |
+| **v4-NC** | ~9k **real scanned book lines** (UTRSet-Real, non-commercial) plus replay of the v1-v3 data; continues from v3 | 1 epoch, 556 steps | 1.4 h (82 min) | 11.3 GB |
 
 Common setup: `Qwen/Qwen3-VL-2B-Instruct`, LoRA r=32 / alpha=64 on all linear layers (language model and
 vision), bf16, batches packed by token budget, max length 2,560 tokens, transformers 5.24, PEFT 0.22,
@@ -135,7 +149,7 @@ changes 0 of 651 reference texts, so it does not touch normal text.
 
 ## Data and credits
 
-All training data is openly licensed. Please credit the sources:
+v1-v3 use only openly licensed data; v4-NC adds UTRSet-Real, which is non-commercial (so v4-NC is too). Please credit the sources:
 
 | Source | Licence | Used for |
 |---|---|---|
@@ -153,7 +167,7 @@ Shafait 2013 (UPTI); Maqsood et al. (unified printed and handwritten Urdu OCR); 
 
 ## Source code
 
-All the code is in [the repository root](../): data download and splits (`uocr/data`), LoRA training (`uocr/train`,
+All the code is in [`code/`](../): data download and splits (`uocr/data`), LoRA training (`uocr/train`,
 `configs/`), CER/WER evaluation against the baselines (`uocr/eval`), LoRA merge and GGUF export
 (`uocr/export`, `tools/`), and the web app (`app/`). Setup and commands are in [`code/README.md`](../README.md).
 Datasets, adapters and GGUF weights are not in the repo (see the model link).
@@ -194,11 +208,11 @@ else.* with `temperature 0` and `repeat_penalty 1.05`. For best results enlarge 
 letters are about 48 px tall (`uocr.pages.prepare_for_reading`). The repo also has a web app that compares
 models side by side: `make demo`.
 
-**Measured on CPU only** (Intel i7-13700KF, 8 threads, no GPU, one request at a time):
+**Measured on CPU only** (v3, Intel i7-13700KF, 8 threads, no GPU, one request at a time, on lines, photos and a 13-line page):
 
 | | Q8_0 (1.8 GB) | Q4_K_M (1.1 GB) |
 |---|---|---|
-| RAM, peak | 5.6 GB | 5.6 GB |
+| RAM, peak (these inputs) | 5.6 GB | 5.6 GB |
 | One handwritten line | about 3.5 s | about 2.7 s |
 | 1-5 printed lines | about 31 s | about 24 s |
 | 13-line typeset page | about 53 s | about 65 s |
@@ -282,11 +296,12 @@ Three images show a direction, not a guarantee.
 - **About 1 word in 5 is still wrong on real photos** (WER 18-36% on our three), mostly single-letter
   slips: جہان read as جان, معجزوں as مجھروں. When letters are unclear the model falls back on a common
   word, which can change the meaning.
-- **Dense old print.** On the 1908 dictionary pages CER is still 34% and WER 73%; the model loops on
+- **Dense old print.** On the 1908 dictionary pages CER is still 26.6% (v4-NC; v3 34%) and WER 66%; the model can loop on
   numbered entries.
 - **Handwriting beyond neat samples** is not solved. We have only three real images and no labelled
   phone-photo test set of useful size.
-- **Dense pages are slow on CPU** (30-60 s), and we have not tested older laptops or phones.
+- **Dense pages are slow on CPU**: 30-60 s on 8 threads, about 2 minutes for a newspaper page on 4 cores, and up to about
+  12 GB of RAM for the largest pages. Lines and photos need 4-6 GB. We have not benchmarked phones.
 - **Test sets from our own generator flatter us.** Treat the real-photo table as the guide.
 
 ## What we learned
