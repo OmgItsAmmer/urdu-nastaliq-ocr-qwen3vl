@@ -1,9 +1,11 @@
-# DRAFT for showcase/qwen-local-hackathon-2026/urdu-nastaliq-ocr/ . Remaining TODOs: members name, model_link, demo_video.
 project_name: Urdu Nastaliq OCR (Qwen3-VL-2B LoRA)
 slug: urdu-nastaliq-ocr
 event: qwen-local-hackathon-2026
 members:
-- github: OmgItsAmmer  # TODO: confirm, add name
+- name: Ammer Saeed
+  github: OmgItsAmmer
+- name: Mehreen
+  github: meh5REeen
 one_liner: Reads printed and handwritten Urdu Nastaliq from photos and scans, offline on a laptop CPU.
 base_model: Qwen/Qwen3-VL-2B-Instruct
 training_tool: other  # transformers Trainer + PEFT LoRA, three rounds (v1 -> v2 -> v3)
@@ -20,14 +22,14 @@ dataset:
     from training; an evaluation-only 1908 book scan and 3 real photos were never trained on.
   size: 25569
   link: https://huggingface.co/datasets/PuristanLabs1/urdu-ocr-1M
-model_link: https://huggingface.co/TODO/urdu-nastaliq-ocr-qwen3vl-2b-GGUF
+model_link: https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF
 quantization: GGUF Q8_0 (1.8 GB, recommended) and Q4_K_M (1.1 GB), plus an f16 vision projector (0.8 GB)
 runtime: llama.cpp
 hardware_tested: >-
   Trained on 1x RTX 3090 24 GB (v3 peak 11.4 GB VRAM reserved). Inference tested CPU-only on an Intel
   i7-13700KF (8 threads, no GPU): about 3 s per handwritten line, about 25-60 s per multi-line page,
-  5.6 GB RAM. Not tested on laptops or phones.
-demo_video: https://TODO
+  5.6 GB RAM. Also run CPU-only on a Lenovo Legion laptop (i7-13700HX, 32 GB): about 3.9 GB RAM, 2-17 s per scanned book band. Not benchmarked on phones.
+demo_video: https://www.linkedin.com/posts/ammersaeed21_qwenlocalhackathon-urdu-ocr-ugcPost-7532379115094634496-6hqZ/
 repo_link: ''
 before_after:
   prompt: >-

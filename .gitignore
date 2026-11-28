@@ -52,3 +52,6 @@ docs/**/*.pdf
 Thumbs.db
 .vscode/
 .idea/
+
+# Private notes: video claims vs recorded facts
+VIDEO_FACTS.md

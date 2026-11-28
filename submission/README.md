@@ -1,6 +1,83 @@
 # Urdu Nastaliq OCR: Qwen3-VL-2B, fine-tuned and running offline
 
-> DRAFT. Still to fill: model link, demo video, team name.
+**Photo of Urdu in, editable Urdu text out, on a CPU, with no internet and no API key.**
+A 2B vision model taught one hard job: reading Nastaliq, the joined, sloping script that most OCR tools break on.
+
+| | |
+|---|---|
+| **Best model (v4-NC)** | [OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-v4nc-GGUF](https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-v4nc-GGUF) (non-commercial, CC BY-NC-SA 4.0; GGUF Q8_0 1.8 GB / Q4_K_M 1.1 GB + LoRA adapter) |
+| **Open model (v3)** | [OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF](https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF) (Apache 2.0 base, openly licensed data; same sizes) |
+| **Demo video** | [LinkedIn post](https://www.linkedin.com/posts/ammersaeed21_qwenlocalhackathon-urdu-ocr-ugcPost-7532379115094634496-6hqZ/) |
+| **Code** | [the repository root](../): data, training, evaluation, GGUF export, web app |
+| **Runs on** | llama.cpp, CPU only, 5.6 GB RAM peak |
+| **Team** | Ammer Saeed ([@OmgItsAmmer](https://github.com/OmgItsAmmer)), Mehreen ([@meh5REeen](https://github.com/meh5REeen)) |
+
+## The result in one picture
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/cer-overall-dark.png">
+  <img alt="Character error rate on 362 held-out items. Ours v3 7.9%, ours v1 11.0%, Tesseract 18.7%, Qaari 0.1 plus our data 21.7%, Qaari 0.1 36.0%, base Qwen3-VL-2B 82.8%." src="charts/cer-overall-light.png">
+</picture>
+
+- **Handwriting from writers it never saw:** errors drop from 41% to 8%; wrong words from 77% to 26%.
+- **Printed lines:** 46% to 3%. **News pages:** 86% to 3%. **A book from 1908:** three times fewer errors.
+- **Real book lines (UTRSet-Real, 2,096 lines): 92% accuracy**, within a point of the specialised UTRNet-Large, after an 80-minute final training round.
+- **Beats the existing open Urdu OCR model** (Qaari 0.1) and Tesseract on the same images.
+- Runs on a normal computer, **no GPU, no internet**: about 3 s a line, under a minute a page, from a 1.8 GB GGUF.
+
+## Our best model, v4-NC: the numbers in the demo video
+
+Four LoRA rounds, each continuing the last: **v1** (synthetic lines, news pages, handwriting), **v2** (photo-style re-renders),
+**v3** (second typeface), and **v4-NC**, which adds about 9k real scanned book lines from UTRSet-Real
+(UTRNet, ICDAR 2023) while replaying the older data so nothing is forgotten. The final round took **82 minutes**
+(1 epoch, 556 steps) on one RTX 3090.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/base-vs-v4nc-dark.png">
+  <img alt="Original Qwen3-VL-2B vs v4-NC CER: handwriting 41.5 to 8.2, printed lines 45.8 to 3.0, news pages 86.2 to 3.3, 1908 book 85.7 to 26.6." src="charts/base-vs-v4nc-light.png">
+</picture>
+
+| Test (CER / WER %, lower is better) | Original Qwen3-VL-2B | **v4-NC** |
+|---|---:|---:|
+| Handwriting, unseen writers (200) | 41.5 / 77.1 | **8.2 / 26.5** |
+| Printed Nastaliq lines | 45.8 / 79.0 | **3.0 / 14.4** |
+| News pages | 86.2 / 96.5 | **3.3 / 4.0** |
+| 1908 book scan, never trained on (51) | 85.7 / 114.1 | **26.6 / 65.9** (3.2x fewer errors) |
+| Real book lines, UTRSet-Real test (2,096) | | **8.05 CER = 92.18% accuracy** |
+
+Handwriting and the 1908 book use identical items for both models. For news and printed lines the original ran on
+87 and 24 items and v4-NC on 200 of each, from the same test splits. On the identical 87 news pages, v3 scores 5.7%.
+
+### Against UTRNet, the specialised Urdu OCR network
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/utrnet-dark.png">
+  <img alt="UTRSet-Real character accuracy. Never trained on real scans: ours v3 84.21, UTRNet-Large 80.26, UTRNet-Small 75.14. Trained on UTRSet-Real: UTRNet-Large 92.97, ours v4-NC 92.18, UTRNet-Small 90.87." src="charts/utrnet-light.png">
+</picture>
+
+- **Without real book scans:** our v3 (84.21%) leads both UTRNet models trained on synthetic data (Small 75.14%, Large 80.26%).
+- **With real book lines:** v4-NC (92.18%) beats UTRNet-Small (90.87%) and is within a point of UTRNet-Large (92.97%).
+- UTRNet numbers are from the paper's Table 4 (Rahman, Ghosh & Arora, ICDAR 2023, arXiv 2306.15782); ours use the same
+  character-accuracy formula on the same 2,096 lines. UTRNet trains on UTRSet only; v4-NC also replays our other data.
+
+### Same image, every model
+
+A printed Ghalib couplet photo (16 words), never trained on: کیا تنگ ہم ستم زدگاں کا جہان ہے / جس میں کہ ایک بیضۂ مور آسمان ہے
+
+| Model | Words wrong |
+|---|---:|
+| Qaari 0.1 | 12 of 16 |
+| Qaari 0.1 trained on our data | 5 of 16 |
+| Ours v3 | 3 of 16 |
+| **Ours v4-NC** | **1 of 16** (the two lines come back joined as one) |
+
+### Speed
+
+About **3 s per line and under a minute per page on a CPU** with no GPU (measured, table below). On a phone we
+*estimate* 4 to 9 s per line; we have not benchmarked a phone yet.
+
+**Licence:** UTRSet-Real is CC BY-NC-SA 4.0, so v4-NC is a separate research, non-commercial model (credit the UTRNet
+authors). **v4-NC is published here: [OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-v4nc-GGUF](https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-v4nc-GGUF).** For commercial use, take **v3**, trained only on openly licensed data (Apache 2.0 base, MIT/CC BY/OFL data); the run instructions below use v3, and v4-NC works the same way with its own file names.
 
 ## What it does
 
@@ -46,6 +123,11 @@ Two findings did most of the work:
    guess common words for letters it could not see ("آسمان" became "آسان"). The page data in v2 and v3
    keeps only solid-ink lines.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/letter-size-dark.png">
+  <img alt="Enlarging letters to about 48 px: typeset page CER 163% to 12%, notebook handwriting photo 54% to 8%." src="charts/letter-size-light.png">
+</picture>
+
 Output cleanup: repeated words (4+ times in a row) or characters (30+ times) are collapsed to one copy. It
 changes 0 of 651 reference texts, so it does not touch normal text.
 
@@ -59,6 +141,7 @@ All training data is openly licensed. Please credit the sources:
 | [oddadmix Qaari 0.1 news](https://huggingface.co/datasets/oddadmix/qaari-0.1-ocr-urdu-news-dataset-small) | MIT | news pages |
 | [OUHD-L online Urdu handwriting](https://huggingface.co/datasets/saad2002/ouhd-l-online-urdu-nastaliq-handwriting), DOI 10.5281/zenodo.20642162 | **CC BY 4.0** | tablet handwriting (311 writers, split by writer), re-rendered as notebook photos |
 | [Noto Nastaliq Urdu](https://fonts.google.com/noto/specimen/Noto+Nastaliq+Urdu) | SIL OFL 1.1 | second typeface |
+| [UTRSet-Real](https://github.com/abdur75648/UTRNet-High-Resolution-Urdu-Text-Recognition) (UTRNet, ICDAR 2023) | **CC BY-NC-SA 4.0** | v4-NC only: ~9k real scanned book lines; its 2,096-line test split is benchmark only |
 | [1908 book sample](https://huggingface.co/datasets/vettedlance/urdu-nastaliq-1908-eval-sample) | evaluation only | **never trained on**; tests old print |
 
 Baselines: Qaari 0.1 ([oddadmix/Qaari-0.1-Urdu-OCR-VL-2B-Instruct](https://huggingface.co/oddadmix/Qaari-0.1-Urdu-OCR-VL-2B-Instruct)),
@@ -66,7 +149,35 @@ Tesseract 5 with `urd`. Base model Qwen3-VL (Apache 2.0). Tools: Hugging Face tr
 llama.cpp. Background reading that shaped our approach: Naz et al. 2017; Ul-Hasan et al. 2013; Sabbour and
 Shafait 2013 (UPTI); Maqsood et al. (unified printed and handwritten Urdu OCR); Riaz et al. (Conv-Transformer).
 
+## Source code
+
+All the code is in [the repository root](../): data download and splits (`uocr/data`), LoRA training (`uocr/train`,
+`configs/`), CER/WER evaluation against the baselines (`uocr/eval`), LoRA merge and GGUF export
+(`uocr/export`, `tools/`), and the web app (`app/`). Setup and commands are in [`code/README.md`](../README.md).
+Datasets, adapters and GGUF weights are not in the repo (see the model link).
+
 ## Run it locally
+
+Model: **[OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF](https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF)** (GGUF files plus the v3 LoRA adapter in `lora-adapter/`).
+
+```
+hf download OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF urdu-ocr-2b-v3-Q8_0.gguf urdu-ocr-2b-v3-mmproj-f16.gguf --local-dir .
+```
+
+### Quickstart: the web app (photo in, text out, copy and read aloud)
+
+```bash
+# 1. model (1.8 GB + 0.8 GB vision projector) and a llama.cpp release from github.com/ggml-org/llama.cpp
+hf download OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF urdu-ocr-2b-v3-Q8_0.gguf urdu-ocr-2b-v3-mmproj-f16.gguf --local-dir models
+# 2. start the model on the CPU
+llama-server -m models/urdu-ocr-2b-v3-Q8_0.gguf --mmproj models/urdu-ocr-2b-v3-mmproj-f16.gguf --port 8090 -c 8192 -ngl 0 --jinja
+# 3. in a second terminal, from code/: the app (enlarges small letters automatically)
+pip install fastapi uvicorn python-multipart pillow numpy opencv-python-headless python-dotenv rapidfuzz pyyaml
+UOCR_MODELS=ours_gguf UOCR_LLAMA_URL=http://127.0.0.1:8090 uvicorn app.server:app --port 8001
+# 4. open http://localhost:8001
+```
+
+### Raw llama.cpp
 
 Files: `urdu-ocr-2b-v3-Q8_0.gguf` (1.8 GB, recommended), `urdu-ocr-2b-v3-Q4_K_M.gguf` (1.1 GB) and
 `urdu-ocr-2b-v3-mmproj-f16.gguf` (vision projector, needed by both).
@@ -91,8 +202,9 @@ models side by side: `make demo`.
 | 13-line typeset page | about 53 s | about 65 s |
 | CER on our real photos + test lines (19 items) | 2.8% | 3.5% |
 
-Q8_0 gave the same error rate on CPU and GPU on our real-photo check (3.8%). We have **not** tested laptops or phones. Older laptop CPUs
-will be slower; treat anything beyond this desktop as an estimate.
+**Also checked on a laptop** (Lenovo Legion, Intel i7-13700HX, 32 GB, CPU only, llama.cpp b12728, 8 threads): the Q8_0 model loads in about 3 s, uses about 3.9 GB of RAM, and reads a scanned 1908 book band in 2 to 17 s depending on how many lines it holds.
+
+Q8_0 gave the same error rate on CPU and GPU on our real-photo check (3.8%). We have not benchmarked phones yet; older laptop CPUs will be slower.
 
 ## Results
 
@@ -106,6 +218,11 @@ test items that every system was run on, so the comparison is like for like:
 | Printed lines, synthetic (24) | 59.7 / 90.4 | 45.8 / 79.0 | 71.2 / 107.7 | 5.2 / 22.1 | **2.8** / 20.6 | 3.1 / **18.8** |
 | 1908 book, never trained on (51) | 67.1 / 100.9 | 85.7 / 114.1 | 194.7 / 217.1 | 43.8 / 80.7 | 80.1 / 111.0 | **34.1 / 73.2** |
 | **All 362** | 18.7 / 29.4 | 82.8 / 96.3 | 36.0 / 43.7 | 21.7 / 38.6 | 11.0 / 15.6 | **7.9 / 13.0** |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/cer-per-set-dark.png">
+  <img alt="CER per test set for every system: handwriting, news pages, printed lines, 1908 book." src="charts/cer-per-set-light.png">
+</picture>
 
 \* Qaari was trained on this news dataset, so that score is not a held-out result.
 
@@ -122,6 +239,11 @@ the training data, so they are **optimistic**.
 
 Three real images, none ever trained on (a printed Nastaliq couplet, a typeset page, a notebook
 handwriting photo), read through the same app with the same preprocessing. CER / WER:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="charts/cer-real-photos-dark.png">
+  <img alt="CER on three real photos: ours v3 4.1%, ours v1 6.7%, Qaari plus our data 28.0%, Qaari 0.1 217.9%." src="charts/cer-real-photos-light.png">
+</picture>
 
 | Image | **Ours v3** | Ours v1 | Qaari 0.1 | Qaari + our data |
 |---|---:|---:|---:|---:|
@@ -165,4 +287,5 @@ Three images show a direction, not a guarantee.
 
 ## Team
 
-- TODO name (@OmgItsAmmer)
+- Ammer Saeed ([@OmgItsAmmer](https://github.com/OmgItsAmmer))
+- Mehreen ([@meh5REeen](https://github.com/meh5REeen))

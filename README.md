@@ -2,7 +2,10 @@
 
 Photograph printed or handwritten Urdu (a book, newspaper, notice, sign or notebook page) and get the text back, so you can copy it, search it or have it read aloud. Most OCR tools read Nastaliq's stacked, joined letters poorly. This project fine-tunes a small **Qwen3-VL-2B** with LoRA to do this one job, measures the gain with character error rate (CER), and exports the model to **GGUF** so it runs on a CPU with no internet and no API key.
 
-See [SCOPE.md](SCOPE.md) for goals and limits, and [submission/README.md](submission/README.md) for the full write-up.
+**Models:** [v4-NC, best accuracy, non-commercial](https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-v4nc-GGUF) · [v3, openly licensed](https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF)
+**Demo video:** [LinkedIn](https://www.linkedin.com/posts/ammersaeed21_qwenlocalhackathon-urdu-ocr-ugcPost-7532379115094634496-6hqZ/) · **Hackathon entry:** [finetune-anywhere PR #14](https://github.com/junaiddshaukat/finetune-anywhere/pull/14)
+
+The full write-up with charts, the v4-NC results and the UTRNet comparison is in [submission/README.md](submission/README.md). Goals and limits are in [SCOPE.md](SCOPE.md).
 
 ## Results
 
