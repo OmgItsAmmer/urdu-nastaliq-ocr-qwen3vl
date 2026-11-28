@@ -1,4 +1,4 @@
-# Urdu Nastaliq OCR: fine-tuned Qwen3-VL-2B that runs offline
+# Harf: Pocket-sized Urdu OCR, from handwritten notes to century-old books
 
 Photograph printed or handwritten Urdu (a book, newspaper, notice, sign or notebook page) and get the text back, so you can copy it, search it or have it read aloud. Most OCR tools read Nastaliq's stacked, joined letters poorly. This project fine-tunes a small **Qwen3-VL-2B** with LoRA to do this one job, measures the gain with character error rate (CER), and exports the model to **GGUF** so it runs on a CPU with no internet and no API key.
 
