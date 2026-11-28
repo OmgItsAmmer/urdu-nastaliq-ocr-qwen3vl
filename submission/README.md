@@ -10,7 +10,7 @@ A 2B vision model taught one hard job: reading Nastaliq, the joined, sloping scr
 | **Open model (v3)** | [OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF](https://huggingface.co/OmgItsAmmer/urdu-nastaliq-ocr-qwen3vl-2b-GGUF) (Apache 2.0 base, openly licensed data; same sizes) |
 | **Demo video** | [LinkedIn post](https://www.linkedin.com/posts/ammersaeed21_qwenlocalhackathon-urdu-ocr-ugcPost-7532379115094634496-6hqZ/) |
 | **Code** | [the repository root](../): data, training, evaluation, GGUF export, web app |
-| **Runs on** | llama.cpp, CPU only, 5.6 GB RAM peak |
+| **Runs on** | llama.cpp, CPU only, even on 4 cores: about 3 s per handwritten line. RAM 4-6 GB for lines and photos, up to about 12 GB for full newspaper pages |
 | **Team** | Ammer Saeed ([@OmgItsAmmer](https://github.com/OmgItsAmmer)), Mehreen ([@meh5REeen](https://github.com/meh5REeen)) |
 
 ## The result in one picture
@@ -203,6 +203,18 @@ models side by side: `make demo`.
 | 1-5 printed lines | about 31 s | about 24 s |
 | 13-line typeset page | about 53 s | about 65 s |
 | CER on our real photos + test lines (19 items) | 2.8% | 3.5% |
+
+**Budget-CPU run (v4-NC, 4 cores only).** llama.cpp pinned to 4 physical cores of an i7-13700KF (`-t 4 -ngl 0 -c 4096`,
+one request at a time), same prompt and settings as the main evaluation:
+
+| v4-NC | Handwriting, unseen writers (50) | News pages (20) | 1908 book (51) | Peak RAM (whole run) |
+|---|---|---|---|---|
+| **Q8_0** | **3.4 s/line**, CER 7.0% | 131 s/page, CER 4.5% | 31 s/item, CER 26.1% | 11.8 GB |
+| Q4_K_M | 2.7 s/line, CER 7.6% | 116 s/page, CER 4.5% | 25 s/item, CER 48.3% | 11.8 GB |
+
+Peak RAM here is set by the largest images (full newspaper pages, read in strips); single lines and photos need
+far less (3.9 GB measured on the laptop above). Q4_K_M is as good as Q8_0 on handwriting and news but much worse
+on the old book, so we recommend Q8_0.
 
 **Also checked on a laptop** (Lenovo Legion, Intel i7-13700HX, 32 GB, CPU only, llama.cpp b12728, 8 threads): the Q8_0 model loads in about 3 s, uses about 3.9 GB of RAM, and reads a scanned 1908 book band in 2 to 17 s depending on how many lines it holds.
 
