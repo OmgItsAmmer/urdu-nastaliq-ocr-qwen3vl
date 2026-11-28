@@ -1,6 +1,7 @@
 # Harf: Pocket-sized Urdu OCR, from handwritten notes to century-old books
 
 **Photo of Urdu in, editable Urdu text out, on a CPU, with no internet and no API key.**
+**Free to run:** no per-page API fees, no cloud account, no GPU. Documents never leave the device.
 A 2B vision model taught one hard job: reading Nastaliq, the joined, sloping script that most OCR tools break on.
 
 | | |
@@ -24,6 +25,7 @@ A 2B vision model taught one hard job: reading Nastaliq, the joined, sloping scr
 - **Real book lines (UTRSet-Real, 2,096 lines): 92% accuracy**, within a point of the specialised UTRNet-Large, after an 80-minute final training round.
 - **Beats the existing open Urdu OCR model** (Qaari 0.1) and Tesseract on the same images.
 - Runs on a normal computer, **no GPU, no internet**: about 3 s a line, under a minute a page, from a 1.8 GB GGUF.
+- **Costs nothing per page.** Cloud vision APIs bill every image and need your documents uploaded; Harf runs on hardware you already own, so a court archive or a shop can process thousands of pages privately and for free.
 
 ## Our best model, v4-NC: the numbers in the demo video
 
